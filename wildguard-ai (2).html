@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>WildGuard AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#06110a;--bg2:#091610;--card:#0d1f13;--card2:#0a1a0f;
+  --border:rgba(52,211,100,0.14);--border2:rgba(52,211,100,0.08);
+  --green:#34d364;--green2:#25a84d;--teal:#2ee8b8;
+  --yellow:#fbbf24;--orange:#f97316;--red:#ef4444;--blue:#38bdf8;
+  --text:#e8f5ed;--text2:#6db882;--text3:#3f7a52;
+  --glow-g:0 0 30px rgba(52,211,100,0.2);
+  --glow-r:0 0 30px rgba(239,68,68,0.25);
+  --shadow:0 8px 40px rgba(0,0,0,0.6);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;justify-content:center;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 70% 50% at 90% 0%,rgba(52,211,100,0.06) 0%,transparent 60%),radial-gradient(ellipse 50% 70% at 0% 100%,rgba(46,232,184,0.04) 0%,transparent 60%);pointer-events:none;z-index:0;}
+.app-shell{width:100%;max-width:420px;position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;}
+
+/* NAV */
+.nav{position:sticky;top:0;z-index:50;background:rgba(6,17,10,0.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:12px 16px;gap:12px;}
+.nav-back{width:36px;height:36px;background:rgba(52,211,100,0.08);border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;cursor:pointer;transition:all .2s;flex-shrink:0;user-select:none;}
+.nav-back:hover{background:rgba(52,211,100,0.15);}
+.nav-back.hidden{opacity:0;pointer-events:none;}
+.nav-title{font-family:'Exo 2',sans-serif;font-size:0.85rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;background:linear-gradient(90deg,var(--green),var(--teal));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;flex:1;}
+.nav-status{display:flex;align-items:center;gap:6px;font-size:0.7rem;font-weight:600;color:var(--text2);letter-spacing:1px;text-transform:uppercase;}
+.dot-live{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse-live 1.8s ease-in-out infinite;}
+@keyframes pulse-live{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(.7);}}
+
+/* SCREENS */
+.screen{display:none;flex-direction:column;flex:1;overflow-y:auto;}
+.screen.active{display:flex;animation:screen-in .35s cubic-bezier(.4,0,.2,1);}
+@keyframes screen-in{from{opacity:0;transform:translateX(18px);}to{opacity:1;transform:none;}}
+.screen::-webkit-scrollbar{width:0;}
+
+/* HOME */
+.home-hero{background:linear-gradient(160deg,#0e2417 0%,var(--bg) 100%);padding:36px 24px 28px;text-align:center;position:relative;overflow:hidden;}
+.home-hero::after{content:'';position:absolute;bottom:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,var(--green),transparent);}
+.hero-shield{font-size:4rem;display:block;margin-bottom:12px;filter:drop-shadow(0 0 20px rgba(52,211,100,0.6));animation:float-sh 3s ease-in-out infinite;}
+@keyframes float-sh{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+.hero-title{font-family:'Exo 2',sans-serif;font-size:2.1rem;font-weight:900;letter-spacing:2px;text-transform:uppercase;background:linear-gradient(135deg,var(--green) 0%,var(--teal) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero-sub{font-size:0.82rem;color:var(--text2);letter-spacing:2px;text-transform:uppercase;margin-top:6px;}
+.hero-desc{margin-top:14px;font-size:0.88rem;color:rgba(232,245,237,0.6);line-height:1.7;max-width:300px;margin-inline:auto;}
+.hw-pills{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:18px;}
+.hw-pill{display:flex;align-items:center;gap:5px;background:rgba(52,211,100,0.07);border:1px solid rgba(52,211,100,0.2);border-radius:20px;padding:5px 12px;font-size:0.7rem;font-weight:600;color:var(--green);letter-spacing:.5px;}
+.home-actions{padding:20px 16px;display:flex;flex-direction:column;gap:12px;}
+.btn{width:100%;padding:15px 20px;border:none;border-radius:16px;font-family:'DM Sans',sans-serif;font-size:0.95rem;font-weight:700;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:10px;}
+.btn-primary{background:linear-gradient(135deg,var(--green) 0%,var(--green2) 100%);color:#04100a;box-shadow:0 4px 24px rgba(52,211,100,0.35);}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 32px rgba(52,211,100,.5);}
+.btn-primary:active{transform:translateY(0);}
+.btn-secondary{background:rgba(239,68,68,0.08);border:1.5px solid rgba(239,68,68,0.3);color:var(--red);}
+.btn-secondary:hover{background:rgba(239,68,68,0.15);}
+.btn-outline{background:rgba(56,189,248,0.07);border:1.5px solid rgba(56,189,248,0.25);color:var(--blue);}
+.btn-outline:hover{background:rgba(56,189,248,0.14);}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important;}
+.sensor-grid{margin:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.sensor-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px;}
+.sensor-icon{font-size:1.4rem;}
+.sensor-label{font-size:0.65rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);}
+.sensor-status{font-family:'Exo 2',sans-serif;font-size:0.8rem;font-weight:600;color:var(--green);}
+.sensor-bar{height:4px;background:rgba(52,211,100,0.1);border-radius:4px;overflow:hidden;}
+.sensor-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--green2),var(--green));animation:s-pulse 2s ease-in-out infinite;}
+@keyframes s-pulse{0%,100%{opacity:.7;}50%{opacity:1;}}
+.sys-section{padding:4px 16px 0;}
+.sys-row{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--card);border:1px solid var(--border2);border-radius:12px;margin-bottom:8px;}
+.sys-left{display:flex;align-items:center;gap:10px;}
+.sys-icon{font-size:1.1rem;}
+.sys-label{font-size:0.82rem;font-weight:600;color:var(--text2);}
+.sys-val{font-size:0.82rem;font-weight:700;color:var(--text);}
+.pred-section{margin:0 16px;}
+.pred-card{background:linear-gradient(135deg,rgba(251,191,36,0.07),rgba(249,115,22,0.04));border:1px solid rgba(251,191,36,0.2);border-radius:16px;padding:16px;}
+.pred-row{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;}
+.pred-icon{font-size:1.8rem;flex-shrink:0;}
+.pred-title{font-weight:800;font-size:0.9rem;color:var(--yellow);margin-bottom:4px;}
+.pred-text{font-size:0.8rem;color:rgba(251,191,36,0.7);line-height:1.5;}
+.activity-chart{background:rgba(0,0,0,0.2);border-radius:10px;padding:10px;display:flex;align-items:flex-end;gap:3px;height:60px;border:1px solid rgba(255,255,255,0.05);}
+.act-bar{flex:1;border-radius:3px 3px 0 0;min-height:4px;}
+.act-bar.day{background:rgba(52,211,100,0.2);}
+.act-bar.semi{background:var(--yellow);}
+.act-bar.night{background:var(--red);}
+.act-labels{display:flex;justify-content:space-between;margin-top:5px;font-size:0.6rem;color:var(--text3);padding:0 2px;}
+.future-section{margin:0 16px;}
+.future-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.future-card{background:var(--card);border:1px solid var(--border2);border-radius:16px;padding:16px 14px;text-align:center;transition:all .25s;}
+.future-card:hover{border-color:var(--border);transform:translateY(-3px);}
+.fut-icon{font-size:2rem;margin-bottom:10px;}
+.fut-title{font-weight:700;font-size:0.82rem;margin-bottom:4px;}
+.fut-desc{font-size:0.7rem;color:var(--text3);line-height:1.4;}
+.sec-title{padding:16px 16px 8px;font-size:0.68rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text3);}
+.spacer{height:30px;}
+
+/* DETECTION */
+.detect-content{padding:20px 16px 30px;}
+.radar-wrap{position:relative;width:220px;height:220px;margin:0 auto 24px;}
+.radar-ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(52,211,100,0.12);}
+.radar-ring:nth-child(2){inset:25px;}
+.radar-ring:nth-child(3){inset:50px;}
+.radar-ring:nth-child(4){inset:75px;}
+.radar-cross{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;}
+.radar-cross::before,.radar-cross::after{content:'';position:absolute;background:rgba(52,211,100,0.08);}
+.radar-cross::before{width:1px;height:100%;}
+.radar-cross::after{width:100%;height:1px;}
+.radar-sweep{position:absolute;inset:0;border-radius:50%;overflow:hidden;display:none;}
+.radar-sweep::before{content:'';position:absolute;top:0;left:0;width:100%;height:100%;background:conic-gradient(from 0deg,transparent 300deg,rgba(52,211,100,0.65) 360deg);transform-origin:50% 50%;animation:sweep 2s linear infinite;}
+@keyframes sweep{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+.radar-sweep.on{display:block;}
+.radar-center{position:absolute;inset:35%;background:radial-gradient(circle,rgba(52,211,100,0.15) 0%,transparent 70%);border:1.5px solid rgba(52,211,100,0.4);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.8rem;transition:all .4s;}
+.radar-blip{position:absolute;width:10px;height:10px;background:var(--red);border-radius:50%;box-shadow:0 0 12px var(--red);display:none;animation:blip-p .8s ease-in-out infinite;}
+@keyframes blip-p{0%,100%{transform:scale(1);}50%{transform:scale(1.6);}}
+.radar-blip.show{display:block;}
+.detect-status{text-align:center;font-family:'Exo 2',sans-serif;font-size:1rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;min-height:28px;margin-bottom:6px;transition:color .3s;}
+.detect-status.idle{color:var(--text3);}
+.detect-status.scanning{color:var(--teal);animation:blink 1s ease-in-out infinite;}
+.detect-status.detected{color:var(--red);}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+.detect-sub{text-align:center;font-size:0.78rem;color:var(--text3);letter-spacing:1px;margin-bottom:22px;}
+.detect-btn-row{display:flex;gap:10px;}
+.detect-btn-row .btn{flex:1;}
+.result-panel{margin-top:20px;background:var(--card);border:1px solid var(--border);border-radius:20px;overflow:hidden;animation:slide-up .4s cubic-bezier(.4,0,.2,1);display:none;}
+.result-panel.show{display:block;}
+@keyframes slide-up{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:none;}}
+.result-header{padding:18px 18px 14px;border-bottom:1px solid var(--border2);display:flex;align-items:center;gap:14px;}
+.animal-emo{width:64px;height:64px;flex-shrink:0;background:var(--card2);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:2.2rem;border:1px solid var(--border);}
+.animal-name-lbl{font-family:'Exo 2',sans-serif;font-size:1.5rem;font-weight:800;}
+.animal-tag{display:inline-block;font-size:0.65rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:3px 10px;border-radius:20px;margin-top:4px;}
+.tag-high{background:rgba(239,68,68,0.12);color:var(--red);border:1px solid rgba(239,68,68,0.3);}
+.tag-med{background:rgba(251,191,36,0.12);color:var(--yellow);border:1px solid rgba(251,191,36,0.3);}
+.tag-low{background:rgba(52,211,100,0.1);color:var(--green);border:1px solid rgba(52,211,100,0.25);}
+.result-details{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border2);}
+.det-cell{background:var(--card2);padding:14px 16px;}
+.det-lbl{font-size:0.65rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:4px;}
+.det-val{font-weight:700;font-size:0.9rem;}
+.risk-wrap{padding:16px 18px;border-top:1px solid var(--border2);}
+.risk-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.risk-title-lbl{font-size:0.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);}
+.risk-badge{font-size:0.75rem;font-weight:800;padding:3px 12px;border-radius:20px;letter-spacing:1px;text-transform:uppercase;}
+.risk-track{height:10px;background:rgba(255,255,255,0.05);border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.05);}
+.risk-fill{height:100%;border-radius:10px;transition:width 1.2s cubic-bezier(.4,0,.2,1);position:relative;}
+.risk-fill::after{content:'';position:absolute;top:0;left:-100%;bottom:0;width:60%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:sheen 1.5s ease-in-out infinite;}
+@keyframes sheen{to{left:200%;}}
+.gps-card-wrap{margin-top:18px;}
+.gps-card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;}
+.map-box{height:110px;position:relative;background:var(--card2);}
+.map-grid-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(52,211,100,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(52,211,100,0.05) 1px,transparent 1px);background-size:20px 20px;}
+.map-dot-ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:30px;height:30px;border:2px solid rgba(239,68,68,0.5);border-radius:50%;animation:ring-grow 2s ease-out infinite;}
+.map-dot-ring:nth-child(3){animation-delay:.7s;}
+@keyframes ring-grow{from{transform:translate(-50%,-50%) scale(.5);opacity:1;}to{transform:translate(-50%,-50%) scale(2.5);opacity:0;}}
+.map-pin-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);font-size:1.6rem;filter:drop-shadow(0 0 10px rgba(239,68,68,0.8));animation:pin-bounce 2s ease-in-out infinite;}
+@keyframes pin-bounce{0%,100%{transform:translate(-50%,-60%);}50%{transform:translate(-50%,-75%);}}
+.map-label{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:0.62rem;font-weight:700;letter-spacing:1.5px;color:var(--text3);text-transform:uppercase;white-space:nowrap;}
+.gps-coords{display:flex;padding:12px;gap:8px;}
+.coord-chip{flex:1;background:var(--card2);border-radius:10px;padding:8px 10px;border:1px solid var(--border2);}
+.coord-lbl{font-size:0.6rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);}
+.coord-val{font-family:'Exo 2',sans-serif;font-size:0.85rem;font-weight:600;color:var(--teal);margin-top:2px;}
+
+/* ALERT SCREEN */
+.alert-hero{background:linear-gradient(160deg,rgba(239,68,68,0.1) 0%,transparent 100%);padding:20px 16px 16px;border-bottom:1px solid rgba(239,68,68,0.15);display:none;align-items:center;gap:12px;}
+.alert-hero.show{display:flex;animation:slide-up .4s ease-out;}
+.alert-hero-icon{font-size:2rem;animation:shake-it .5s ease-in-out 3;}
+@keyframes shake-it{0%,100%{transform:rotate(0);}25%{transform:rotate(-12deg);}75%{transform:rotate(12deg);}}
+.alert-hero-title{font-family:'Exo 2',sans-serif;font-size:1.1rem;font-weight:800;color:var(--red);}
+.alert-hero-sub{font-size:0.78rem;color:rgba(239,68,68,0.7);margin-top:2px;}
+.alert-channels{padding:4px 16px;display:flex;flex-direction:column;gap:10px;}
+.channel-card{background:var(--card);border:1.5px solid var(--border);border-radius:16px;padding:16px;display:flex;align-items:flex-start;gap:14px;}
+.ch-icon{font-size:1.8rem;flex-shrink:0;margin-top:2px;}
+.ch-title{font-weight:700;font-size:0.92rem;margin-bottom:3px;}
+.ch-msg{font-size:0.8rem;color:var(--text2);line-height:1.5;}
+.ch-status{margin-top:8px;display:inline-flex;align-items:center;gap:6px;font-size:0.7rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 10px;border-radius:20px;}
+.ch-status.standby{background:rgba(63,122,82,0.1);color:var(--text3);border:1px solid rgba(63,122,82,0.2);}
+.ch-status.active{background:rgba(52,211,100,0.1);color:var(--green);border:1px solid rgba(52,211,100,0.25);}
+.ch-status.firing{background:rgba(239,68,68,0.1);color:var(--red);border:1px solid rgba(239,68,68,0.3);animation:blink 1s ease-in-out infinite;}
+.watch-sim{display:flex;align-items:center;justify-content:center;padding:8px 0 4px;}
+.watch-body{width:52px;height:62px;background:var(--card2);border:2px solid rgba(52,211,100,0.3);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;position:relative;}
+.watch-strap{width:38px;height:10px;background:rgba(52,211,100,0.15);border-radius:4px;position:absolute;}
+.watch-strap.top{top:-12px;}
+.watch-strap.bot{bottom:-12px;}
+.vibrate{animation:vibrate .15s ease-in-out 10;}
+@keyframes vibrate{0%,100%{transform:translateX(0);}25%{transform:translateX(-3px);}75%{transform:translateX(3px);}}
+.guide-wrap{padding:4px 16px;}
+.guide-card{background:linear-gradient(135deg,rgba(46,232,184,0.06),rgba(52,211,100,0.03));border:1px solid rgba(46,232,184,0.2);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;margin-bottom:10px;}
+.guide-icon{font-size:1.3rem;flex-shrink:0;margin-top:2px;}
+.guide-text{font-size:0.85rem;font-weight:600;color:var(--teal);line-height:1.5;}
+.hist-empty{text-align:center;padding:40px 20px;color:var(--text3);font-size:0.88rem;}
+.hist-empty span{font-size:3rem;display:block;margin-bottom:12px;opacity:.4;}
+.hist-list{padding:0 16px;display:flex;flex-direction:column;gap:10px;}
+.hist-item{background:var(--card);border:1px solid var(--border2);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:14px;transition:all .2s;}
+.hist-item:hover{border-color:var(--border);transform:translateX(2px);}
+.hist-emo{font-size:1.8rem;flex-shrink:0;}
+.hist-name{font-weight:700;font-size:0.9rem;margin-bottom:3px;}
+.hist-time{font-size:0.72rem;color:var(--text3);}
+.hist-risk{margin-left:auto;flex-shrink:0;font-size:0.65rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:4px 10px;border-radius:20px;}
+
+/* NOTIFICATION */
+.notif-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;display:none;align-items:flex-start;justify-content:center;padding-top:50px;}
+.notif-backdrop.show{display:flex;animation:fade-bg .3s;}
+@keyframes fade-bg{from{opacity:0;}to{opacity:1;}}
+.notif-box{width:calc(100% - 32px);max-width:380px;background:var(--card);border:1.5px solid rgba(239,68,68,0.5);border-radius:22px;box-shadow:0 20px 80px rgba(0,0,0,.9),var(--glow-r);animation:pop-up .45s cubic-bezier(.34,1.56,.64,1);}
+@keyframes pop-up{from{transform:scale(.8) translateY(-30px);opacity:0;}to{transform:none;opacity:1;}}
+.notif-top{background:linear-gradient(135deg,rgba(239,68,68,0.12),rgba(249,115,22,0.06));padding:20px;border-bottom:1px solid rgba(239,68,68,0.15);display:flex;gap:12px;align-items:center;}
+.notif-app-icon{font-size:2.2rem;}
+.notif-app-name{font-family:'Exo 2',sans-serif;font-size:0.75rem;font-weight:700;letter-spacing:2px;color:var(--green);}
+.notif-app-time{font-size:0.68rem;color:var(--text3);margin-top:2px;}
+.notif-body{padding:18px 20px;}
+.notif-msg-title{font-weight:800;font-size:1rem;color:var(--red);margin-bottom:8px;}
+.notif-msg-text{font-size:0.85rem;color:var(--text2);line-height:1.6;}
+.notif-actions{display:flex;gap:10px;padding:0 20px 18px;}
+.notif-btn{flex:1;padding:12px;border-radius:12px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:700;font-size:0.85rem;transition:all .2s;}
+.notif-btn-ok{background:var(--red);color:white;}
+.notif-btn-ok:hover{background:#dc2626;}
+.notif-btn-dismiss{background:rgba(255,255,255,0.06);color:var(--text2);border:1px solid var(--border);}
+
+/* FLASH */
+.screen-flash{position:fixed;inset:0;background:rgba(239,68,68,0.1);pointer-events:none;z-index:150;opacity:0;}
+.screen-flash.go{animation:do-flash 1.5s ease-out forwards;}
+@keyframes do-flash{0%{opacity:.9;}10%{opacity:0;}25%{opacity:.6;}40%{opacity:0;}55%{opacity:.3;}100%{opacity:0;}}
+</style>
+</head>
+<body>
+<div class="screen-flash" id="screenFlash"></div>
+
+<div class="notif-backdrop" id="notifBd">
+  <div class="notif-box">
+    <div class="notif-top">
+      <div class="notif-app-icon">🛡️</div>
+      <div>
+        <div class="notif-app-name">WILDGUARD AI</div>
+        <div class="notif-app-time" id="notifTime">Just now</div>
+      </div>
+    </div>
+    <div class="notif-body">
+      <div class="notif-msg-title">⚠️ Animal Detected Nearby!</div>
+      <div class="notif-msg-text">A wild animal has been detected near the village boundary. Please stay indoors. Alert systems are active. The guidance system is directing the animal back to the forest.</div>
+    </div>
+    <div class="notif-actions">
+      <button class="notif-btn notif-btn-ok" onclick="closeNotif()">✓ Stay Safe</button>
+      <button class="notif-btn notif-btn-dismiss" onclick="closeNotif()">Dismiss</button>
+    </div>
+  </div>
+</div>
+
+<div class="app-shell">
+  <div class="nav">
+    <div class="nav-back hidden" id="navBack" onclick="goHome()">&#8592;</div>
+    <div class="nav-title" id="navTitle">WildGuard AI</div>
+    <div class="nav-status"><div class="dot-live"></div>LIVE</div>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen active" id="screenHome">
+    <div class="home-hero">
+      <span class="hero-shield">🛡️</span>
+      <div class="hero-title">WildGuard AI</div>
+      <div class="hero-sub">Smart Wildlife Protection System</div>
+      <div class="hero-desc">AI-based hardware system to detect wild animals and alert villagers in real time</div>
+      <div class="hw-pills">
+        <div class="hw-pill">📷 AI Camera</div>
+        <div class="hw-pill">📡 PIR Sensor</div>
+        <div class="hw-pill">🔊 Siren</div>
+        <div class="hw-pill">⌚ Wristband</div>
+      </div>
+    </div>
+    <div class="home-actions">
+      <button class="btn btn-primary" onclick="goDetect()">&#9654;&nbsp;&nbsp;Start Detection</button>
+      <button class="btn btn-secondary" onclick="stopAll()">&#9632;&nbsp;&nbsp;Stop Detection</button>
+      <button class="btn btn-outline" onclick="goAlerts()">&#128276;&nbsp;&nbsp;View Alerts</button>
+    </div>
+    <div class="sec-title">HARDWARE SENSORS</div>
+    <div class="sensor-grid">
+      <div class="sensor-card"><div class="sensor-icon">📷</div><div class="sensor-label">AI Camera</div><div class="sensor-status">● Online</div><div class="sensor-bar"><div class="sensor-fill" style="width:92%"></div></div></div>
+      <div class="sensor-card"><div class="sensor-icon">📡</div><div class="sensor-label">PIR Sensor</div><div class="sensor-status">● Online</div><div class="sensor-bar"><div class="sensor-fill" style="width:87%"></div></div></div>
+      <div class="sensor-card"><div class="sensor-icon">🌡️</div><div class="sensor-label">Thermal Sensor</div><div class="sensor-status">● Online</div><div class="sensor-bar"><div class="sensor-fill" style="width:78%"></div></div></div>
+      <div class="sensor-card"><div class="sensor-icon">🔌</div><div class="sensor-label">Microcontroller</div><div class="sensor-status">● Running</div><div class="sensor-bar"><div class="sensor-fill" style="width:100%"></div></div></div>
+    </div>
+    <div class="sec-title" style="padding-top:18px;">AI PREDICTION ENGINE</div>
+    <div class="pred-section">
+      <div class="pred-card">
+        <div class="pred-row">
+          <div class="pred-icon">🌙</div>
+          <div>
+            <div class="pred-title">Peak Activity Window</div>
+            <div class="pred-text">Animals are most active between <strong style="color:var(--yellow)">8 PM – 4 AM</strong>. High probability of movement during night hours. Extra vigilance recommended during this period.</div>
+          </div>
+        </div>
+        <div class="activity-chart" id="actChart"></div>
+        <div class="act-labels"><span>6AM</span><span>12PM</span><span>6PM</span><span>12AM</span><span>6AM</span></div>
+      </div>
+    </div>
+    <div class="sec-title" style="padding-top:18px;">SYSTEM INFO</div>
+    <div class="sys-section">
+      <div class="sys-row"><div class="sys-left"><div class="sys-icon">📍</div><div class="sys-label">Location</div></div><div class="sys-val">Forest Boundary</div></div>
+      <div class="sys-row"><div class="sys-left"><div class="sys-icon">🌐</div><div class="sys-label">GPS</div></div><div class="sys-val">11.1271°N, 78.6569°E</div></div>
+      <div class="sys-row"><div class="sys-left"><div class="sys-icon">⚡</div><div class="sys-label">Power Source</div></div><div class="sys-val">Solar + Battery</div></div>
+      <div class="sys-row"><div class="sys-left"><div class="sys-icon">📶</div><div class="sys-label">Network</div></div><div class="sys-val">4G Strong</div></div>
+    </div>
+    <div class="sec-title" style="padding-top:18px;">FUTURE SCOPE</div>
+    <div class="future-section">
+      <div class="future-grid">
+        <div class="future-card"><div class="fut-icon">☀️</div><div class="fut-title">Solar Powered</div><div class="fut-desc">Off-grid solar energy for remote village operation</div></div>
+        <div class="future-card"><div class="fut-icon">🤖</div><div class="fut-title">Real-time AI</div><div class="fut-desc">Advanced camera AI for multi-species detection</div></div>
+        <div class="future-card"><div class="fut-icon">🌲</div><div class="fut-title">Forest Dept.</div><div class="fut-desc">Direct integration with forest department centers</div></div>
+        <div class="future-card"><div class="fut-icon">🏘️</div><div class="fut-title">Multi-Village</div><div class="fut-desc">Connected alert network across many villages</div></div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+  </div>
+
+  <!-- DETECTION -->
+  <div class="screen" id="screenDetect">
+    <div class="detect-content">
+      <div class="radar-wrap">
+        <div class="radar-ring"></div>
+        <div class="radar-ring"></div>
+        <div class="radar-ring"></div>
+        <div class="radar-ring"></div>
+        <div class="radar-cross"></div>
+        <div class="radar-sweep" id="radarSweep"></div>
+        <div class="radar-center" id="radarCenter">🌿</div>
+        <div class="radar-blip" id="radarBlip" style="top:28%;left:62%;"></div>
+      </div>
+      <div class="detect-status idle" id="detectStatus">Radar Standby</div>
+      <div class="detect-sub" id="detectSub">Press Start to activate sensors</div>
+      <div class="detect-btn-row">
+        <button class="btn btn-primary" id="btnStart" onclick="startDetection()">&#9654; Start</button>
+        <button class="btn btn-secondary" id="btnStop" onclick="stopDetection()" disabled>&#9632; Stop</button>
+      </div>
+      <div class="result-panel" id="resultPanel">
+        <div class="result-header">
+          <div class="animal-emo" id="resEmoji">🐘</div>
+          <div>
+            <div class="animal-name-lbl" id="resName">—</div>
+            <div class="animal-tag" id="resTag">—</div>
+          </div>
+        </div>
+        <div class="result-details">
+          <div class="det-cell"><div class="det-lbl">📍 Distance</div><div class="det-val" id="resDist">—</div></div>
+          <div class="det-cell"><div class="det-lbl">🧭 Direction</div><div class="det-val" id="resDir">—</div></div>
+          <div class="det-cell"><div class="det-lbl">🕐 Time</div><div class="det-val" id="resTime">—</div></div>
+          <div class="det-cell"><div class="det-lbl">📊 Confidence</div><div class="det-val" id="resConf">—</div></div>
+        </div>
+        <div class="risk-wrap">
+          <div class="risk-header">
+            <div class="risk-title-lbl">Risk Level</div>
+            <div class="risk-badge" id="riskBadge">—</div>
+          </div>
+          <div class="risk-track"><div class="risk-fill" id="riskFill" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="sec-title" style="padding:18px 0 8px;">GPS LOCATION</div>
+      <div class="gps-card-wrap">
+        <div class="gps-card">
+          <div class="map-box">
+            <div class="map-grid-bg"></div>
+            <div class="map-dot-ring"></div>
+            <div class="map-dot-ring"></div>
+            <div class="map-pin-center">📍</div>
+            <div class="map-label">Near Forest Boundary · 11.1271°N 78.6569°E</div>
+          </div>
+          <div class="gps-coords">
+            <div class="coord-chip"><div class="coord-lbl">Latitude</div><div class="coord-val">11.1271°N</div></div>
+            <div class="coord-chip"><div class="coord-lbl">Longitude</div><div class="coord-val">78.6569°E</div></div>
+            <div class="coord-chip"><div class="coord-lbl">Accuracy</div><div class="coord-val">±3 m</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="spacer"></div>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div class="screen" id="screenAlerts">
+    <div class="alert-hero" id="alertHero">
+      <div class="alert-hero-icon">⚠️</div>
+      <div>
+        <div class="alert-hero-title">Animal Detected!</div>
+        <div class="alert-hero-sub" id="alertHeroSub">Alert systems active</div>
+      </div>
+    </div>
+    <div class="sec-title" style="padding-top:14px;">ALERT CHANNELS</div>
+    <div class="alert-channels">
+      <div class="channel-card">
+        <div class="ch-icon">📱</div>
+        <div style="flex:1;">
+          <div class="ch-title">Mobile App Alert</div>
+          <div class="ch-msg">"⚠️ Animal detected nearby. Stay alert! Wild animal spotted near village boundary."</div>
+          <div class="ch-status standby" id="chMobileStatus">● Standby</div>
+        </div>
+      </div>
+      <div class="channel-card">
+        <div class="ch-icon">⌚</div>
+        <div style="flex:1;">
+          <div class="ch-title">Wristband Vibration Alert</div>
+          <div class="ch-msg">Vibration alert sent to all registered wristband users in the village.</div>
+          <div class="watch-sim"><div class="watch-body" id="watchBody"><div class="watch-strap top"></div>⌚<div class="watch-strap bot"></div></div></div>
+          <div class="ch-status standby" id="chWristStatus">● Standby</div>
+        </div>
+      </div>
+      <div class="channel-card">
+        <div class="ch-icon">🔊</div>
+        <div style="flex:1;">
+          <div class="ch-title">Siren &amp; Warning Lights</div>
+          <div class="ch-msg">Activating village siren and flashing warning lights at all boundary entry points.</div>
+          <div class="ch-status standby" id="chSirenStatus">● Standby</div>
+        </div>
+      </div>
+    </div>
+    <div class="sec-title">SMART GUIDANCE SYSTEM</div>
+    <div class="guide-wrap">
+      <div class="guide-card"><div class="guide-icon">🔦</div><div class="guide-text">Activating directional sound and light on village side to safely guide the animal away.</div></div>
+      <div class="guide-card"><div class="guide-icon">🌳</div><div class="guide-text">Safe path opened towards forest. Animal is being humanely guided back to natural habitat.</div></div>
+      <div class="guide-card"><div class="guide-icon">👨‍🌾</div><div class="guide-text">Village residents advised to stay indoors until the all-clear signal is given.</div></div>
+    </div>
+    <div class="sec-title" style="padding-top:14px;">ALERT HISTORY</div>
+    <div id="histContainer">
+      <div class="hist-empty"><span>🔔</span>No alerts yet.<br>Run a detection to see history here.</div>
+    </div>
+    <div class="spacer"></div>
+  </div>
+</div>
+
+<script>
+const ANIMALS=[
+  {name:'Elephant',emoji:'🐘',risk:'high',color:'#ef4444'},
+  {name:'Leopard',emoji:'🐆',risk:'high',color:'#ef4444'},
+  {name:'Bear',emoji:'🐻',risk:'high',color:'#ef4444'},
+  {name:'Wild Boar',emoji:'🐗',risk:'med',color:'#fbbf24'},
+  {name:'Deer',emoji:'🦌',risk:'low',color:'#34d364'}
+];
+const DIRS=['Village side','Forest side','North boundary','South boundary'];
+let scanning=false,scanTimer=null;
+const alertHistory=[];
+
+function showScreen(id,title,back){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('navTitle').textContent=title;
+  document.getElementById('navBack').classList.toggle('hidden',!back);
+}
+function goHome(){showScreen('screenHome','WildGuard AI',false);}
+function goDetect(){showScreen('screenDetect','Detection',true);}
+function goAlerts(){showScreen('screenAlerts','Alert Center',true);renderHistory();}
+function stopAll(){stopDetection();goHome();}
+
+// Build activity chart
+(function(){
+  const c=document.getElementById('actChart');
+  if(!c)return;
+  for(let i=0;i<24;i++){
+    const h=(6+i)%24;
+    const el=document.createElement('div');
+    el.className='act-bar';
+    let pct;
+    if(h>=20||h<4){el.classList.add('night');pct=65+Math.random()*30;}
+    else if(h===4||h===5||h===19){el.classList.add('semi');pct=35+Math.random()*20;}
+    else{el.classList.add('day');pct=8+Math.random()*18;}
+    el.style.height=pct+'%';
+    c.appendChild(el);
+  }
+})();
+
+function startDetection(){
+  if(scanning)return;
+  scanning=true;
+  document.getElementById('btnStart').disabled=true;
+  document.getElementById('btnStop').disabled=false;
+  document.getElementById('radarSweep').classList.add('on');
+  document.getElementById('radarCenter').textContent='📡';
+  document.getElementById('detectStatus').textContent='Scanning area using sensors and camera...';
+  document.getElementById('detectStatus').className='detect-status scanning';
+  document.getElementById('detectSub').textContent='AI camera + PIR sensor active';
+  document.getElementById('resultPanel').classList.remove('show');
+  document.getElementById('radarBlip').classList.remove('show');
+  scanTimer=setTimeout(triggerDetection,2200);
+}
+
+function triggerDetection(){
+  if(!scanning)return;
+  const animal=ANIMALS[Math.floor(Math.random()*ANIMALS.length)];
+  const dist=(100+Math.floor(Math.random()*401))+'m';
+  const dir=DIRS[Math.floor(Math.random()*DIRS.length)];
+  const conf=(88+Math.random()*11).toFixed(1)+'%';
+  const now=new Date();
+  const timeStr=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('radarBlip').classList.add('show');
+  document.getElementById('radarCenter').textContent=animal.emoji;
+  document.getElementById('detectStatus').textContent='⚠️ Animal Detected: '+animal.name+' '+animal.emoji;
+  document.getElementById('detectStatus').className='detect-status detected';
+  document.getElementById('detectSub').textContent='AI classification complete — Alert sent';
+  document.getElementById('resEmoji').textContent=animal.emoji;
+  document.getElementById('resName').textContent=animal.name;
+  const tag=document.getElementById('resTag');
+  tag.textContent=animal.risk==='high'?'HIGH RISK':animal.risk==='med'?'MEDIUM RISK':'LOW RISK';
+  tag.className='animal-tag '+(animal.risk==='high'?'tag-high':animal.risk==='med'?'tag-med':'tag-low');
+  document.getElementById('resDist').textContent=dist;
+  document.getElementById('resDir').textContent=dir;
+  document.getElementById('resTime').textContent=timeStr;
+  document.getElementById('resConf').textContent=conf;
+  const riskPct=animal.risk==='high'?88:animal.risk==='med'?55:22;
+  const riskGrad=animal.risk==='high'?'linear-gradient(90deg,#fbbf24,#ef4444)':animal.risk==='med'?'linear-gradient(90deg,#34d364,#fbbf24)':'linear-gradient(90deg,#34d364,#25a84d)';
+  const badge=document.getElementById('riskBadge');
+  badge.textContent=animal.risk==='high'?'🔴 HIGH':animal.risk==='med'?'🟡 MEDIUM':'🟢 LOW';
+  badge.style.cssText='background:'+(animal.risk==='high'?'rgba(239,68,68,.15)':animal.risk==='med'?'rgba(251,191,36,.12)':'rgba(52,211,100,.1)')+';color:'+animal.color+';border:1px solid '+(animal.risk==='high'?'rgba(239,68,68,.3)':animal.risk==='med'?'rgba(251,191,36,.3)':'rgba(52,211,100,.25)')+';padding:3px 12px;border-radius:20px;font-size:.75rem;font-weight:800;letter-spacing:1px;';
+  setTimeout(()=>{
+    document.getElementById('riskFill').style.width=riskPct+'%';
+    document.getElementById('riskFill').style.background=riskGrad;
+  },200);
+  document.getElementById('resultPanel').classList.add('show');
+  const flash=document.getElementById('screenFlash');
+  flash.classList.add('go');setTimeout(()=>flash.classList.remove('go'),2000);
+  playBeep();
+  alertHistory.unshift({emoji:animal.emoji,name:animal.name,risk:animal.risk,time:timeStr,dist,dir});
+  setTimeout(()=>showNotif(timeStr),1200);
+  fireAlerts(animal,timeStr);
+}
+
+function stopDetection(){
+  scanning=false;
+  if(scanTimer)clearTimeout(scanTimer);
+  document.getElementById('btnStart').disabled=false;
+  document.getElementById('btnStop').disabled=true;
+  document.getElementById('radarSweep').classList.remove('on');
+  document.getElementById('radarCenter').textContent='🌿';
+  document.getElementById('radarBlip').classList.remove('show');
+  document.getElementById('detectStatus').textContent='Radar Standby';
+  document.getElementById('detectStatus').className='detect-status idle';
+  document.getElementById('detectSub').textContent='Press Start to activate sensors';
+  document.getElementById('riskFill').style.width='0%';
+  document.getElementById('resultPanel').classList.remove('show');
+}
+
+function fireAlerts(animal){
+  const hero=document.getElementById('alertHero');
+  hero.classList.add('show');
+  document.getElementById('alertHeroSub').textContent=animal.emoji+' '+animal.name+' — '+(animal.risk==='high'?'High':animal.risk==='med'?'Medium':'Low')+' Risk';
+  function setStatus(id,text,cls,delay){
+    setTimeout(()=>{
+      const el=document.getElementById(id);
+      el.textContent=text;el.className='ch-status '+cls;
+    },delay);
+  }
+  setStatus('chMobileStatus','🔔 SENDING ALERT...','firing',400);
+  setStatus('chMobileStatus','✓ Alert Sent','active',2000);
+  setStatus('chWristStatus','⌚ VIBRATING...','firing',900);
+  setTimeout(()=>document.getElementById('watchBody').classList.add('vibrate'),900);
+  setTimeout(()=>{document.getElementById('watchBody').classList.remove('vibrate');setStatus('chWristStatus','✓ Vibration Sent','active',0);},3200);
+  setStatus('chSirenStatus','🔊 SIREN ACTIVE!','firing',1400);
+  setStatus('chSirenStatus','✓ Siren Activated','active',3500);
+}
+
+function renderHistory(){
+  const c=document.getElementById('histContainer');
+  if(!alertHistory.length){
+    c.innerHTML='<div class="hist-empty"><span>🔔</span>No alerts yet.<br>Run a detection to see history here.</div>';
+    return;
+  }
+  c.innerHTML='<div class="hist-list">'+alertHistory.slice(0,8).map(a=>`
+    <div class="hist-item">
+      <div class="hist-emo">${a.emoji}</div>
+      <div><div class="hist-name">${a.name}</div><div class="hist-time">🕐 ${a.time} &nbsp;·&nbsp; ${a.dist} &nbsp;·&nbsp; ${a.dir}</div></div>
+      <div class="hist-risk ${a.risk==='high'?'tag-high':a.risk==='med'?'tag-med':'tag-low'}">${a.risk==='high'?'🔴 HIGH':a.risk==='med'?'🟡 MED':'🟢 LOW'}</div>
+    </div>`).join('')+'</div>';
+}
+
+function showNotif(timeStr){
+  document.getElementById('notifTime').textContent='Just now · '+timeStr;
+  document.getElementById('notifBd').classList.add('show');
+}
+function closeNotif(){document.getElementById('notifBd').classList.remove('show');}
+
+function playBeep(){
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    [[880,0,.12],[660,.18,.12],[880,.36,.12],[550,.54,.25]].forEach(([f,s,d])=>{
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);
+      o.type='sine';o.frequency.value=f;
+      g.gain.setValueAtTime(0,ctx.currentTime+s);
+      g.gain.linearRampToValueAtTime(.35,ctx.currentTime+s+.04);
+      g.gain.linearRampToValueAtTime(0,ctx.currentTime+s+d);
+      o.start(ctx.currentTime+s);o.stop(ctx.currentTime+s+d+.1);
+    });
+  }catch(e){}
+}
+</script>
+</body>
+</html>
